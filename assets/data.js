@@ -4,7 +4,8 @@
 window.SITE = {
   name: "Soumya Jhunjhunwala",
   github: "https://github.com/Soumya-prog-tech",
-  email: "you@example.com", // TODO: your public email
+  email: "soumyajhunjhunwala@gmail.com",
+  linkedin: "https://www.linkedin.com/in/soumya-jhunjhunwala-27b48923b/",
 
   worlds: [
     {
@@ -93,7 +94,7 @@ window.SITE = {
         },
         {
           title: "CryptoLens",
-          text: "Five linked, brushable views over five years of minute-level data for BTC, ETH, BNB, SOL and XRP.",
+          text: "Five linked, brushable views over 10.5 million rows of minute-level Binance data: volatility regimes, rolling correlations, and tail risk under normal, stress and crash scenarios.",
           tags: ["React", "D3", "DuckDB", "FastAPI"],
           meta: "2026 · CS661 group project",
           repo: "https://github.com/Soumya-prog-tech/CS661",
@@ -124,25 +125,26 @@ window.SITE = {
       projects: [
         {
           title: "Business entity resolution",
-          text: "Matching the same business across noisy records, with typos, abbreviations, Indic scripts and differently written addresses.",
-          highlight: "Amazon ML Challenge 2026",
-          tags: ["Blocking", "Record linkage", "Python"],
+          text: "Matched 10M noisy records (typos, Indic scripts, about 40% with no match) to 1.7M businesses: transliteration, TF-IDF blocking, a LightGBM ranker, and mDeBERTa cross-encoders for the uncertain 8%.",
+          highlight: "Amazon ML Challenge 2026: rank 325 of 90,000+ teams (top 0.4%), macro F0.5 0.9871",
+          tags: ["LightGBM", "mDeBERTa", "TF-IDF blocking"],
           meta: "2026",
           repo: "https://github.com/Soumya-prog-tech/ml-challenge-2026",
           status: "public"
         },
         {
           title: "AetherDrive",
-          text: "End-to-end encrypted file storage with document chat: retrieval over encrypted chunks and answers with sources.",
-          tags: ["FastAPI", "Qdrant", "RAG", "AES-GCM"],
-          meta: "2026",
+          text: "End-to-end encrypted file storage with document chat: a gRPC AI service encrypts RAG chunks with AES-GCM before they reach Qdrant, and answers stream back with sources.",
+          tags: ["FastAPI", "gRPC", "Qdrant", "RAG"],
+          meta: "2025",
           repo: "https://github.com/Soumya-prog-tech/aether_drive",
           status: "public"
         },
         {
-          title: "Agentic AI for Adobe",
-          text: "An agent pipeline built for Adobe's problem statement at Inter IIT. TODO: one line on what it does.",
-          tags: ["Agents", "LLMs"],
+          title: "On-device photo editing for Adobe",
+          text: "A mobile photo editor with AI on the phone: depth-guided relighting, style transfer driven by a fine-tuned SmolVLM, a quantised CosXL UNet using 40% less memory, and a voice-controlled editing agent.",
+          highlight: "Inter IIT Tech Meet 14.0, Adobe problem statement",
+          tags: ["DepthAnything-V2", "SmolVLM", "LoRA", "Quantisation"],
           meta: "2025 · Inter IIT team",
           status: "private"
         },
@@ -152,6 +154,22 @@ window.SITE = {
           tags: ["Whisper", "Python", "Linux"],
           meta: "2026",
           repo: "https://github.com/Soumya-prog-tech/laptop-voice-control",
+          status: "public"
+        },
+        {
+          title: "The bit-in-the-middle attack",
+          text: "Learning a 17-bit arbiter PUF with a hidden middle bit: hard-EM over the latent bit with a constrained 16-bit PUF prior, which removed the model's degeneracy.",
+          highlight: "99.4% test accuracy on 8,000 challenge-response pairs",
+          tags: ["Latent variables", "Hard EM", "Hardware security"],
+          meta: "2026 · CS771, Prof. Purushottam Kar",
+          status: "public"
+        },
+        {
+          title: "Fantasy cricket team predictor",
+          text: "Predicts each player's fantasy points with a stacked XGBoost, CatBoost and RidgeCV model on Cricsheet T20 data, then picks the best eleven under Dream11 rules.",
+          tags: ["XGBoost", "CatBoost", "Stacking"],
+          meta: "2025 · Brain and Cognitive Science Club",
+          repo: "https://github.com/Soumya-prog-tech/Win-Factor-Soumya",
           status: "public"
         }
       ]
