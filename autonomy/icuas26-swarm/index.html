@@ -29,6 +29,7 @@
     <section class="sim" aria-label="Live simulation of the swarm">
       <div class="sim-stage">
         <canvas id="swarm" aria-label="Top-down view: buildings, poles with markers, the base station, the ground robot and five drones forming a relay chain"></canvas>
+        <p id="caption" class="caption" aria-live="polite"></p>
         <p class="sim-note mono">Live, in your browser. A simplified re-creation of the mission logic, not a recording.</p>
       </div>
       <div class="hud">
@@ -51,7 +52,7 @@
         <ul class="legend mono">
           <li><i class="k-relay"></i>relay in the chain</li>
           <li><i class="k-search"></i>searching poles</li>
-          <li><i class="k-charge"></i>charging</li>
+          <li><i class="k-charge"></i>on a pad: charging or waiting</li>
           <li><i class="k-marker"></i>marker found</li>
         </ul>
       </div>

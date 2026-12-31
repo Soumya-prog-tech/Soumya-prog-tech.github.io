@@ -14,7 +14,8 @@
   const RANGE = 28;          // radio range between neighbours in the chain
   const PLAN_RANGE = RANGE * 0.8; // plan with margin, so a moving robot doesn't snap the last link
   const INFL = 1.5;          // obstacle inflation for planning
-  const VMAX = 8;            // drone speed, m/s
+  const VMAX = 6;            // drone speed, m/s
+  const SEP = 4.5;           // drones push apart inside this distance (drawn dots are 2.2 m)
   const AGV_SPEED = 2.6;
   const BUILDINGS = [
     [18, 14, 16, 22], [46, 8, 14, 18], [70, 16, 18, 14], [14, 52, 20, 14],
@@ -159,16 +160,22 @@
   // ---------- state ----------
   let drones, agv, chain, t, connected, connTime, loops, found, speed = 1, running = true;
   let chainTimer, planTimer, hudTimer, lastLoopPoint;
+  let queue, caption, captionT, linkState, linkFor, lastLoops, everLinked;
 
   function reset() {
+    const PADS = [[8, 9], [11, 9], [14, 9], [9.5, 12], [12.5, 12]];
     drones = [100, 93, 86, 97, 79].map((bat, i) => ({
-      i, x: 7 + (i % 3) * 2.2, y: 7 + Math.floor(i / 3) * 2.2, bat, role: "search",
-      cstate: null, slot: -1, target: null, path: [], wp: -1, zone: -1, leaveT: 0
+      i, x: PADS[i][0], y: PADS[i][1], vx: 0, vy: 0, bat, role: "ready",
+      cstate: "ground", launchAt: 0.6 + i * 1.3, slot: -1, target: null, path: [], wp: -1, zone: -1, leaveT: 0,
+      trail: [], trailT: 0
     }));
     agv = { seg: 0, s: 0, x: AGV_LOOP[0][0], y: AGV_LOOP[0][1] };
     chain = []; t = 0; connected = false; connTime = 0; loops = 0; found = 0;
     zones.forEach((z) => { z.visited = false; z.found = false; });
     chainTimer = planTimer = hudTimer = 0; lastLoopPoint = 0;
+    queue = []; caption = "Five drones take off from the base, one at a time."; captionT = 0;
+    linkState = "none"; linkFor = 0; lastLoops = 0; everLinked = false;
+    showCaption();
     plan();
   }
 
@@ -196,13 +203,19 @@
     const slotsBusy = SLOTS.map((_, s) => drones.some((d) => d.slot === s));
     for (const d of drones) {
       const p = [d.x, d.y];
+      if (d.cstate === "ground") continue;
       if (!d.cstate && d.bat <= 70) {
         const s = slotsBusy.indexOf(false);
-        if (s >= 0) { d.cstate = "going"; d.slot = s; slotsBusy[s] = true; }
+        if (s >= 0) {
+          d.cstate = "going"; d.slot = s; slotsBusy[s] = true;
+          const left = drones.filter((o) => !o.cstate).length;
+          say(`Drone ${d.i + 1} is at 70%: off to a charger. ${left} drone${left === 1 ? "" : "s"} still flying.`, 2);
+        }
       } else if (d.cstate === "going" && dist(p, SLOTS[d.slot]) < 0.6) {
         d.cstate = "charging";
       } else if (d.cstate === "charging" && d.bat >= 88) {
         d.cstate = "leaving"; d.leaveT = 0;
+        say(`Drone ${d.i + 1} is charged to 88% and rejoins the mission.`, 2);
       } else if (d.cstate === "leaving" && (dist(p, SLOTS[d.slot]) > 4 || d.leaveT > 3)) {
         d.cstate = null; d.slot = -1;
       }
@@ -215,7 +228,8 @@
 
     const claimed = new Set();
     for (const d of drones) {
-      if (d.cstate === "going" || d.cstate === "charging") { d.role = "charge"; d.target = SLOTS[d.slot]; d.zone = -1; }
+      if (d.cstate === "ground") { d.role = "ready"; d.target = [d.x, d.y]; }
+      else if (d.cstate === "going" || d.cstate === "charging") { d.role = "charge"; d.target = SLOTS[d.slot]; d.zone = -1; }
       else if (d.cstate === "leaving") { d.role = "charge"; d.target = [SLOTS[d.slot][0] + 4, SLOTS[d.slot][1] + 4]; }
       else if (d.wp >= 0) { d.role = "relay"; d.target = chain[d.wp]; d.zone = -1; }
       else d.role = "search";
@@ -234,7 +248,7 @@
       claimed.add(bi); d.zone = bi; d.target = [zones[bi].x, zones[bi].y];
     }
     for (const d of drones) {
-      if (d.cstate === "charging") { d.path = []; continue; }
+      if (d.cstate === "charging" || d.cstate === "ground") { d.path = []; continue; }
       d.path = astar([d.x, d.y], d.target);
     }
   }
@@ -255,7 +269,7 @@
   // the base through any flying drones. Show that route when it exists.
   const linkOk = (a, b) => dist(a, b) <= RANGE * 1.08 && los(a, b, occ);
   function chainLinks() {
-    const nodes = [BASE, ...drones.filter((d) => d.cstate !== "charging").map((d) => [d.x, d.y]), [agv.x, agv.y]];
+    const nodes = [BASE, ...drones.filter((d) => d.cstate !== "charging" && d.cstate !== "ground").map((d) => [d.x, d.y]), [agv.x, agv.y]];
     const goal = nodes.length - 1, prev = new Array(nodes.length).fill(-2);
     prev[0] = -1;
     const q = [0];
@@ -289,31 +303,42 @@
     if (planTimer >= 0.25) { planTimer = 0; plan(); }
 
     for (const d of drones) {
-      if (d.cstate === "charging") { d.bat = Math.min(100, d.bat + 7 * dt); d.x += (SLOTS[d.slot][0] - d.x) * 0.2; d.y += (SLOTS[d.slot][1] - d.y) * 0.2; continue; }
-      d.bat = Math.max(0, d.bat - 0.6 * dt);
+      if (d.cstate === "ground") { if (t >= d.launchAt) d.cstate = null; continue; }
+      if (d.cstate === "charging") { d.bat = Math.min(100, d.bat + 7 * dt); d.x += (SLOTS[d.slot][0] - d.x) * 0.2; d.y += (SLOTS[d.slot][1] - d.y) * 0.2; d.vx = d.vy = 0; continue; }
+      d.bat = Math.max(0, d.bat - 0.35 * dt);
       if (d.cstate === "leaving") d.leaveT += dt;
       while (d.path.length > 1 && dist([d.x, d.y], d.path[0]) < 0.6) d.path.shift();
       const nxt = d.path[0] || d.target || [d.x, d.y];
       const dd = dist([d.x, d.y], nxt);
       const v = Math.min(VMAX, dd * 2.2);
       let vx = dd > 1e-3 ? (nxt[0] - d.x) / dd * v : 0, vy = dd > 1e-3 ? (nxt[1] - d.y) / dd * v : 0;
-      if (d.cstate !== "going") {
+      // Goal velocity is smoothed so drones glide; repulsion acts at once so they never touch.
+      const a = Math.min(1, dt * 4);
+      d.vx += (vx - d.vx) * a; d.vy += (vy - d.vy) * a;
+      let rx = 0, ry = 0;
+      const nearPad = d.cstate === "going" && dist([d.x, d.y], SLOTS[d.slot]) < SEP;
+      if (!nearPad) {
         for (const o of drones) {
-          if (o === d || o.cstate === "charging") continue;
+          if (o === d) continue;
           const r = dist([d.x, d.y], [o.x, o.y]);
-          if (r < 3 && r > 1e-3) { const k = 4 * (3 - r) / r; vx += (d.x - o.x) * k; vy += (d.y - o.y) * k; }
+          if (r < SEP && r > 1e-3) { const k = 3.5 * (SEP - r) / r; rx += (d.x - o.x) * k; ry += (d.y - o.y) * k; }
         }
       }
-      const sp = Math.hypot(vx, vy);
-      if (sp > VMAX) { vx *= VMAX / sp; vy *= VMAX / sp; }
-      const nx = d.x + vx * dt, ny = d.y + vy * dt;
-      if (!occ[id(...cell([nx, ny]))]) { d.x = nx; d.y = ny; }
-      d.heading = Math.atan2(vy, vx);
+      let mx = d.vx + rx, my = d.vy + ry;
+      const sp = Math.hypot(mx, my);
+      if (sp > VMAX * 1.3) { mx *= VMAX * 1.3 / sp; my *= VMAX * 1.3 / sp; }
+      const nx = d.x + mx * dt, ny = d.y + my * dt;
+      if (!occ[id(...cell([nx, ny]))]) { d.x = nx; d.y = ny; } else { d.vx = d.vy = 0; }
+      d.trailT += dt;
+      if (d.trailT > 0.12) { d.trailT = 0; d.trail.push([d.x, d.y]); if (d.trail.length > 16) d.trail.shift(); }
       if (d.role === "search") {
         zones.forEach((z) => {
           if (!z.visited && Math.hypot(z.x - d.x, z.y - d.y) < 1.6) {
             z.visited = true;
-            if (z.marker && !z.found) { z.found = true; z.flash = 1; found++; }
+            if (z.marker && !z.found) {
+              z.found = true; z.flash = 1; found++;
+              say(found === MARKERS.length ? `All ${MARKERS.length} markers found. Spare drones keep patrolling the poles.` : `Marker ${found} of ${MARKERS.length} found, on pole ${z.pole + 1}.`, 1);
+            }
           }
         });
       }
@@ -322,7 +347,40 @@
     const c = chainLinks();
     connected = c.ok;
     if (connected) connTime += dt;
+
+    // Narrate link changes only once they have held for a second.
+    const now = connected ? "linked" : "broken";
+    if (now === linkState) linkFor = 0;
+    else if ((linkFor += dt) > 1) {
+      linkFor = 0;
+      if (now === "linked") {
+        everLinked = true;
+        const relays = c.links.length - 1;
+        say(`Linked: base, ${relays} relay${relays === 1 ? "" : "s"}, robot. Every hop in range and in sight.`, 3);
+      } else if (linkState === "linked") say("Link lost: a hop is out of range or blocked. The chain re-forms.", 3);
+      linkState = now;
+    }
+    if (loops !== lastLoops) { lastLoops = loops; say(`The robot finished lap ${loops}. The chain follows it round.`, 0); }
+
+    captionT += dt;
+    if (captionT > 2.6 && queue.length) { caption = queue.shift().msg; captionT = 0; showCaption(); }
     return c;
+  }
+
+  // ---------- narration ----------
+  const capEl = $("caption");
+  function say(msg, pri) {
+    queue.push({ msg, pri });
+    while (queue.length > 3) {
+      let lo = 0;
+      queue.forEach((q, k) => { if (q.pri < queue[lo].pri) lo = k; });
+      queue.splice(lo, 1);
+    }
+  }
+  function showCaption() {
+    if (!capEl) return;
+    capEl.textContent = caption;
+    capEl.classList.remove("in"); void capEl.offsetWidth; capEl.classList.add("in");
   }
 
   // ---------- drawing ----------
@@ -355,11 +413,6 @@
       ctx.fillStyle = C.faint; ctx.fillRect(P(x), P(y), P(w), P(h));
       ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.strokeRect(P(x) + 0.5, P(y) + 0.5, P(w) - 1, P(h) - 1);
     }
-
-    // chain waypoints (planned)
-    ctx.strokeStyle = C.accent; ctx.lineWidth = 1; ctx.globalAlpha = 0.5;
-    for (const [x, y] of chain) { ctx.beginPath(); ctx.arc(P(x), P(y), P(1.6), 0, Math.PI * 2); ctx.stroke(); }
-    ctx.globalAlpha = 1;
 
     // radio links
     for (const [a, b, good] of links) {
@@ -394,30 +447,42 @@
     ctx.restore();
     ctx.fillStyle = C.muted; ctx.fillText("AGV", P(agv.x + 2.6), P(agv.y - 1.6));
 
-    // drones
+    // drones: dots with a short fading trail, colour by role, no rotation
     for (const d of drones) {
-      const col = d.role === "relay" ? C.accent : d.role === "charge" ? C.muted : C.ink;
-      ctx.save(); ctx.translate(P(d.x), P(d.y)); ctx.rotate((d.heading || 0) + Math.PI / 4);
-      const a = P(1.3), rr = P(0.65);
-      ctx.strokeStyle = col; ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.moveTo(-a, -a); ctx.lineTo(a, a); ctx.moveTo(-a, a); ctx.lineTo(a, -a); ctx.stroke();
-      ctx.fillStyle = C.bg;
-      for (const [x, y] of [[-a, -a], [a, a], [-a, a], [a, -a]]) { ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
-      ctx.restore();
-      ctx.fillStyle = col; ctx.fillText(String(d.i + 1), P(d.x + 1.9), P(d.y + 2.9));
+      const col = d.role === "relay" ? C.accent : d.role === "search" ? C.ink : C.muted;
+      if (d.trail.length > 1) {
+        ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.lineCap = "round";
+        for (let k = 1; k < d.trail.length; k++) {
+          ctx.globalAlpha = 0.35 * k / d.trail.length;
+          ctx.beginPath(); ctx.moveTo(P(d.trail[k - 1][0]), P(d.trail[k - 1][1])); ctx.lineTo(P(d.trail[k][0]), P(d.trail[k][1])); ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+      const r = P(1.1);
+      ctx.beginPath(); ctx.arc(P(d.x), P(d.y), r, 0, Math.PI * 2);
+      if (d.role === "relay" || d.role === "search") { ctx.fillStyle = col; ctx.fill(); }
+      else {
+        ctx.fillStyle = C.bg; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.stroke();
+        if (d.cstate === "charging") {
+          ctx.strokeStyle = C.accent; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.arc(P(d.x), P(d.y), r + 3, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * d.bat / 100); ctx.stroke();
+        }
+      }
+      ctx.fillStyle = C.muted; ctx.font = `${Math.max(9, P(1.9))}px JetBrains Mono, monospace`;
+      ctx.fillText(String(d.i + 1), P(d.x) + r + 3, P(d.y) - r - 1);
     }
   }
 
   // ---------- HUD ----------
   const fleet = $("fleet");
-  const ROLE = { relay: "relay", search: "search", charge: "charging" };
+  const ROLE = { relay: "relay", search: "search", charge: "charging", ready: "ready" };
   function hud() {
     $("conn").textContent = t > 1 ? Math.round(100 * connTime / t) + "%" : "–";
     $("found").textContent = `${found} / ${MARKERS.length}`;
     $("loops").textContent = String(loops);
     $("clock").textContent = t.toFixed(0) + " s";
-    $("linkstate").textContent = connected ? "linked" : "broken";
-    $("linkstate").className = connected ? "on" : "";
+    $("linkstate").textContent = linkState === "linked" ? "linked" : everLinked ? "broken" : "forming";
+    $("linkstate").className = linkState === "linked" ? "on" : "";
     fleet.innerHTML = drones.map((d) => `<li class="r-${d.role}"><span>drone ${d.i + 1}</span><span>${d.cstate === "charging" ? "on pad" : ROLE[d.role]}</span><span class="bat"><i style="width:${d.bat.toFixed(0)}%"></i></span><span>${d.bat.toFixed(0)}%</span></li>`).join("");
   }
 

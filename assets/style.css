@@ -360,7 +360,7 @@ body.home { overflow: hidden; height: 100vh; height: 100dvh; }
   background: var(--bg);
 }
 
-.sim-note { margin: 10px 0 0; }
+.sim-note { margin: 8px 0 0; }
 
 .hud { position: sticky; top: 90px; }
 .hud-top { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
@@ -396,9 +396,16 @@ body.home { overflow: hidden; height: 100vh; height: 100dvh; }
 .legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .legend li { display: flex; align-items: center; gap: 10px; }
 .legend i { width: 12px; height: 12px; display: inline-block; }
-.legend .k-relay { border: 2px solid var(--accent); border-radius: 50%; }
-.legend .k-search { border: 2px solid var(--ink); border-radius: 50%; }
-.legend .k-charge { border: 2px solid var(--muted); border-radius: 50%; }
+.legend .k-relay { background: var(--accent); border-radius: 50%; }
+.legend .k-search { background: var(--ink); border-radius: 50%; }
+.legend .k-charge { border: 1.5px solid var(--muted); border-radius: 50%; }
+
+.caption {
+  margin: 14px 0 0; min-height: 1.6em;
+  font-size: 15px; line-height: 1.5; color: var(--ink);
+  border-left: 2px solid var(--accent); padding-left: 12px;
+}
+.caption.in { animation: rise .5s var(--ease) both; }
 .legend .k-marker { background: var(--accent); }
 
 .metrics {
