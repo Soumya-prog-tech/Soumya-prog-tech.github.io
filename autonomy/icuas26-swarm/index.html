@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Five drones, one relay chain · Soumya Jhunjhunwala</title>
+  <meta name="description" content="A 5-drone swarm for the ICUAS'26 UAV competition: relay chain to a moving ground robot, marker search and battery swaps. Global rank 6.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='5' fill='%23ff5a1f'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../../"><span class="dot"></span><span class="bname">Soumya Jhunjhunwala</span></a>
+    <nav class="nav">
+      <a href="../../writing/">Writing</a>
+      <a href="../../about/">About</a>
+      <a class="gh" href="https://github.com/Soumya-prog-tech" rel="me">GitHub</a>
+    </nav>
+  </header>
+
+  <main class="page wide story">
+    <div class="eyebrow mono"><a href="../">← Autonomy</a><span>ICUAS'26 · AerialRobotics-IITK</span></div>
+    <h1>Five drones,<br>one relay chain.</h1>
+    <p class="lede">Five drones survey a 100 m city block, find markers hidden on poles, and keep an unbroken radio chain to a ground robot that never stops moving, all while taking turns on two chargers.</p>
+
+    <section class="sim" aria-label="Live simulation of the swarm">
+      <div class="sim-stage">
+        <canvas id="swarm" aria-label="Top-down view: buildings, poles with markers, the base station, the ground robot and five drones forming a relay chain"></canvas>
+        <p class="sim-note mono">Live, in your browser. A simplified re-creation of the mission logic, not a recording.</p>
+      </div>
+      <div class="hud">
+        <div class="hud-top">
+          <div class="mono">radio chain</div>
+          <strong id="linkstate">–</strong>
+        </div>
+        <dl class="stats">
+          <div><dt class="mono">connected</dt><dd id="conn">–</dd></div>
+          <div><dt class="mono">markers</dt><dd id="found">–</dd></div>
+          <div><dt class="mono">robot loops</dt><dd id="loops">–</dd></div>
+          <div><dt class="mono">time</dt><dd id="clock">–</dd></div>
+        </dl>
+        <ul id="fleet" class="fleet mono"></ul>
+        <div class="controls">
+          <button id="play" type="button">Pause</button>
+          <button id="speed" type="button">Speed 1×</button>
+          <button id="restart" type="button">Restart</button>
+        </div>
+        <ul class="legend mono">
+          <li><i class="k-relay"></i>relay in the chain</li>
+          <li><i class="k-search"></i>searching poles</li>
+          <li><i class="k-charge"></i>charging</li>
+          <li><i class="k-marker"></i>marker found</li>
+        </ul>
+      </div>
+    </section>
+
+    <div class="metrics">
+      <div><strong>6th</strong><span>global rank, the only Indian team in the finals in Greece</span></div>
+      <div><strong>7 / 8</strong><span>markers found in a 100 m³ city</span></div>
+      <div><strong>&gt;70%</strong><span>of the mission with a live link to the robot</span></div>
+      <div><strong>+40%</strong><span>effective flight time from battery scheduling</span></div>
+    </div>
+
+    <article class="prose-block">
+      <h2>The problem</h2>
+      <p>The arena is a cluster of buildings and poles. A base station sits in one corner; a ground robot drives a loop through the streets. The swarm has two jobs at once: keep a chain of drones, each within radio range and line of sight of the next, from the base to the robot, and send every drone it can spare to find ArUco markers stuck on the poles. Batteries run down, there are only two charging pads, and every drone that lands to charge is a link the chain has to live without.</p>
+
+      <h2>Planning the chain</h2>
+      <p>A breadth-first search over a 2D slice of the OctoMap finds a path from base to robot. Then a greedy pass walks along it and jumps to the farthest point still in range and in sight, so the chain uses as few drones as possible. It reruns about three times a second as the robot moves, and each time the robot completes a loop, the chain climbs one level to see the city from a new height.</p>
+
+      <h2>Deciding who goes where</h2>
+      <p>Matching drones to chain positions is a minimum-bottleneck problem: what matters is the drone with the longest trip, because that is where the chain breaks. Binary search over the travel distances, with augmenting-path matching at each step, finds that assignment. For five drones and up to eight positions it is cheaper than the Hungarian algorithm, and it optimises the right thing. Each drone then plans its own route with A*.</p>
+
+      <h2>Searching the poles</h2>
+      <p>Poles are found by slicing the map just above the ground and flood-filling the occupied cells; small blobs are poles, long ones are walls. Each pole gets eight viewpoints: four sides at two heights, 1.5 m out, camera facing in. A viewpoint only counts as visited when a drone reaches it from the correct side. Five camera streams run in parallel, and sightings of the same marker from different drones are averaged with weights by distance, after throwing out anything 2.5 standard deviations off.</p>
+
+      <h2>Taking turns on the chargers</h2>
+      <p>Each drone runs a small state machine: at 70% it heads for a free pad, at 88% it leaves, and never more than two charge at once. If the chain is short of drones, the one with the most charge gained gets called back early. If any drone drops below 25%, the whole swarm comes home, one at a time and lowest battery first, so nobody collides over the pad.</p>
+
+      <h2>Staying fast and not crashing</h2>
+      <p>Commands go out at 20 Hz. Before each one, nearby drones push the target away from each other inside 0.7 m, and a speed limit caps the step so no command asks for more than the hardware can do. A* reuses its buffers between calls with a generation counter instead of clearing them, and planning threads share the map by pointer instead of copying it.</p>
+
+      <table class="timing">
+        <caption class="mono">timing budget</caption>
+        <tr><td>Control loop: repulsion, speed limit, publish</td><td class="mono">20 Hz</td></tr>
+        <tr><td>Marker detection, per drone</td><td class="mono">10 Hz</td></tr>
+        <tr><td>Planning: batteries, matching, A* for 5 drones</td><td class="mono">4 Hz</td></tr>
+        <tr><td>Relay chain re-plan</td><td class="mono">~3 Hz</td></tr>
+      </table>
+
+      <h2>My part</h2>
+      <p>This was a team build at AerialRobotics-IITK. My work included the swarm's live visualisation (drone trails and a radio-link graph coloured by line of sight), fixing drone-to-drone repulsion, the Docker dev container the team developed in, and the technical write-up in the repository.</p>
+
+      <div class="tags">
+        <span>ROS 2</span><span>C++</span><span>OctoMap</span><span>A*</span><span>Bipartite matching</span><span>OpenCV ArUco</span><span>Gazebo</span>
+      </div>
+    </article>
+
+    <div class="story-links">
+      <a href="https://github.com/Soumya-prog-tech/icuas26_competition">Code and full technical README ↗</a>
+    </div>
+
+    <a class="next" href="../"><span class="mono">Back to</span><strong>Autonomy →</strong></a>
+  </main>
+
+  <script src="../../assets/swarm.js"></script>
+</body>
+</html>

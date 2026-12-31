@@ -18,8 +18,9 @@ window.SITE = {
           text: "Five drones survey a 100 m urban block, find ArUco markers on buildings and keep a radio relay chain to a moving ground robot.",
           highlight: "Global rank 6, the only Indian team in the finals in Greece",
           tags: ["ROS 2", "Path planning", "Swarms"],
-          meta: "2025 · AerialRobotics-IITK",
+          meta: "2026 · AerialRobotics-IITK",
           repo: "https://github.com/Soumya-prog-tech/icuas26_competition",
+          page: "icuas26-swarm/",
           status: "public"
         },
         {
@@ -63,16 +64,16 @@ window.SITE = {
         },
         {
           title: "Vision-guided landing on a moving platform",
-          text: "A drone tracks a moving pad with its camera and lands on it. TODO: one line on your part.",
-          tags: ["Computer vision", "Control"],
+          text: "The control half of landing on a moving pad: a PX4 offboard node in ROS 2 that chases the pad with a cascaded position, velocity and acceleration PID, feeds the pad's own velocity forward, and logs every error for tuning. Tested in Gazebo.",
+          tags: ["PX4", "ROS 2", "PID", "Gazebo"],
           meta: "AerialRobotics-IITK",
           repo: "https://github.com/AerialRobotics-IITK/vision-guided-landing-on-moving-platform",
           status: "public"
         },
         {
           title: "Gesture-controlled drone",
-          text: "Fly a drone with hand gestures seen by a camera. TODO: one line on your part.",
-          tags: ["Computer vision", "C++"],
+          text: "Fly a drone with your body: MediaPipe pose landmarks become gestures through joint angles, a state machine keeps the transitions safe, and a PID yaw loop keeps the drone facing you. Flown on a real F450 with a Raspberry Pi 4 and camera.",
+          tags: ["MediaPipe", "ROS 2", "MAVROS", "Raspberry Pi"],
           meta: "AerialRobotics-IITK",
           repo: "https://github.com/AerialRobotics-IITK/gesture-controlled-drone",
           status: "public"
@@ -106,14 +107,6 @@ window.SITE = {
           tags: ["FastAPI", "React", "Docker"],
           meta: "2026",
           repo: "https://github.com/Soumya-prog-tech/FinTerminal",
-          status: "public"
-        },
-        {
-          title: "Forecasting stock volatility",
-          text: "Models that forecast how much a stock will move. TODO: one line on the method and result.",
-          tags: ["Time series", "Python"],
-          meta: "2026",
-          repo: "https://github.com/Soumya-prog-tech/Forecasting-stock-volatiltiy-",
           status: "public"
         }
       ]

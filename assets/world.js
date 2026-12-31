@@ -16,7 +16,8 @@
     if (p.demo) out.push(`<a href="${esc(p.demo)}">Live demo ↗</a>`);
     if (p.repo && p.status === "public") out.push(`<a href="${esc(p.repo)}">Code ↗</a>`);
     if (p.status === "private") out.push(`<span class="mono">Code private</span>`);
-    out.push(`<span class="mono">Page soon</span>`);
+    if (p.page) out.unshift(`<a class="read" href="${esc(p.page)}">Read the story →</a>`);
+    else out.push(`<span class="mono">Page soon</span>`);
     return out.join("");
   };
 
@@ -33,7 +34,7 @@
         <li class="project" style="animation-delay:${0.15 + k * 0.08}s">
           <div class="n mono">${pad(k + 1)}</div>
           <div>
-            <h3>${esc(p.title)}</h3>
+            <h3>${p.page ? `<a href="${esc(p.page)}">${esc(p.title)}</a>` : esc(p.title)}</h3>
             <p>${esc(p.text)}</p>
             ${p.highlight ? `<p class="highlight">${esc(p.highlight)}</p>` : ""}
             <div class="tags">${(p.tags || []).map((t) => `<span>${esc(t)}</span>`).join("")}</div>
