@@ -124,6 +124,7 @@ window.SITE = {
           tags: ["LightGBM", "mDeBERTa", "TF-IDF blocking"],
           meta: "2026",
           repo: "https://github.com/Soumya-prog-tech/ml-challenge-2026",
+          page: "entity-resolution/",
           status: "public"
         },
         {

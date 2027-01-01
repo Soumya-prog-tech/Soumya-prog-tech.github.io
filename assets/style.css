@@ -433,15 +433,69 @@ body.home { overflow: hidden; height: 100vh; height: 100dvh; }
 .story-links a { font-family: var(--mono); font-size: 13px; text-decoration: none; border-bottom: 1px solid var(--line); }
 .story-links a:hover { color: var(--accent); border-color: var(--accent); }
 
+/* entity resolution: per-business decision widget */
+.accent { color: var(--accent); }
+.decide {
+  display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 28px;
+  margin: 8px 0 0; padding: 24px; border: 1px solid var(--line); border-radius: 6px; align-items: start;
+}
+.dec-label { margin: 0 0 8px; }
+.dec-label + .rec, .rec.ref { margin-bottom: 22px; }
+.rec strong { display: block; font-weight: 500; font-size: 15px; }
+.rec span { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
+.rec.ref { padding-left: 12px; border-left: 2px solid var(--ink); }
+.cands { list-style: none; margin: 0 0 18px; padding: 0; border-top: 1px solid var(--line); }
+.cands li {
+  display: grid; grid-template-columns: minmax(0, 1fr) 130px 38px 52px; gap: 12px; align-items: center;
+  padding: 10px 0; border-bottom: 1px solid var(--line);
+}
+.cands li .rec { padding-left: 12px; border-left: 2px solid var(--faint); transition: border-color .2s; }
+.cands li.on .rec { border-left-color: var(--accent); }
+.cands output { font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
+.cands .verdict { font-size: 11px; color: var(--muted); text-align: right; }
+.cands li.on .verdict { color: var(--accent); }
+.cands input[type=range] { width: 100%; accent-color: var(--accent); }
+.controls { flex-wrap: wrap; }
+.dec-why { font-size: 13px; color: var(--muted); line-height: 1.5; margin: 14px 0 10px; }
+.bars { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
+.bars li { display: grid; grid-template-columns: 44px 1fr 44px; gap: 10px; align-items: center; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bars li i { height: 8px; background: var(--faint); border-radius: 4px; overflow: hidden; }
+.bars li b { display: block; height: 100%; background: var(--muted); border-radius: 4px; transition: width .35s var(--ease); }
+.bars li.on { color: var(--ink); }
+.bars li.on b { background: var(--accent); }
+.bars li span:last-child { text-align: right; }
+.dec-note { font-size: 13px; line-height: 1.5; color: var(--muted); margin: 0; padding-top: 12px; border-top: 1px solid var(--line); }
+.story .sim-note + .metrics, .decide + .sim-note + .metrics { margin-top: 48px; }
+
+/* leaderboard climb */
+.climb { margin: 36px 0 8px; }
+.climb figcaption { margin-bottom: 10px; }
+.climb svg { width: 100%; height: auto; display: block; overflow: visible; }
+.climb .grid { stroke: var(--line); stroke-width: 1; }
+.climb .tick { font: 10.5px var(--mono); fill: var(--muted); }
+.climb .trace { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; opacity: .6; }
+.climb .best { fill: none; stroke: var(--accent); stroke-width: 2; }
+.climb .pt { cursor: pointer; outline: none; }
+.climb .hit { fill: transparent; }
+.climb .dot { fill: var(--ink); stroke: var(--bg); stroke-width: 2; transition: r .2s; }
+.climb .miss .dot { fill: var(--bg); stroke: var(--muted); stroke-width: 1.5; }
+.climb .last .dot { fill: var(--accent); }
+.climb .sel .dot { r: 6.5; }
+.climb .pt:focus-visible .dot { stroke: var(--accent); stroke-width: 2; }
+
 @media (max-width: 900px) {
   .sim { grid-template-columns: minmax(0, 1fr); }
   .hud { position: static; }
+  .decide { grid-template-columns: minmax(0, 1fr); padding: 18px; }
   .metrics { grid-template-columns: 1fr 1fr; }
   .metrics div:nth-child(3) { padding-left: 0; border-left: 0; }
   .metrics div:nth-child(n+3) { border-top: 1px solid var(--line); }
 }
 @media (max-width: 720px) {
   .story h1 br { display: none; }
+  .cands li { grid-template-columns: minmax(0, 1fr) 38px 52px; row-gap: 6px; }
+  .cands li .rec { grid-column: 1 / -1; }
+  .climb .note { display: none; }
 }
 
 body:not(.home) .topbar { background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(6px); }

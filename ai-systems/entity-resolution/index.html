@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Same business, different spelling · Soumya Jhunjhunwala</title>
+  <meta name="description" content="Business entity resolution for the Amazon ML Challenge 2026: 10M noisy records matched to 1.7M businesses with TF-IDF blocking, two LightGBM stages, a per-business expected-F0.5 decision and mDeBERTa cross-encoders. Rank 325 of 90,000+ teams.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='5' fill='%23ff5a1f'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../../"><span class="dot"></span><span class="bname">Soumya Jhunjhunwala</span></a>
+    <nav class="nav">
+      <a href="../../writing/">Writing</a>
+      <a href="../../about/">About</a>
+      <a class="gh" href="https://github.com/Soumya-prog-tech" rel="me">GitHub</a>
+    </nav>
+  </header>
+
+  <main class="page wide story">
+    <div class="eyebrow mono"><a href="../">← AI Systems</a><span>Amazon ML Challenge 2026</span></div>
+    <h1>Same business,<br>different spelling.</h1>
+    <p class="lede">Ten million noisy business records had to be matched to 1.7 million clean ones: typos, names in Indian scripts, addresses like “near SBI ATM”, and 40% of the records with no match at all. Our team finished 325th of more than 90,000.</p>
+
+    <section class="decide" aria-label="Interactive: deciding which candidate matches to accept">
+      <div class="dec-main">
+        <div class="dec-label mono">one business from the clean source</div>
+        <div class="rec ref"><strong>Sharma Sweets Pvt Ltd</strong><span>Shop 12, MG Road, Jaipur, RJ 302001</span></div>
+        <div class="dec-label mono">its candidates from the noisy sources · <span class="accent">drag the model’s probability</span></div>
+        <ul class="cands" id="cands"></ul>
+        <div class="controls" id="presets">
+          <button type="button" data-p="0.96,0.88,0.52,0.18">As shown</button>
+          <button type="button" data-p="0.99,0.97,0.12,0.05">Clear match</button>
+          <button type="button" data-p="0.90,0.62,0.58,0.55">Close call</button>
+          <button type="button" data-p="0.32,0.18,0.08,0.04">Probably no match</button>
+        </div>
+      </div>
+      <aside class="dec-side">
+        <div class="hud-top"><span class="mono">best choice</span><strong id="best" class="on">–</strong></div>
+        <p class="dec-why">Expected F0.5 for this business if we accept the top <em>k</em> candidates:</p>
+        <ul class="bars" id="bars"></ul>
+        <p class="dec-note" id="thresh"></p>
+      </aside>
+    </section>
+    <p class="sim-note mono">Illustrative records. The sum behind the bars is the one the pipeline runs for every business.</p>
+
+    <div class="metrics">
+      <div><strong>325th</strong><span>of 90,000+ teams, the top 0.4%</span></div>
+      <div><strong>0.9871</strong><span>macro F0.5, where a wrong merge costs twice a miss</span></div>
+      <div><strong>10M</strong><span>noisy records matched to 1.7M businesses, no outside data</span></div>
+      <div><strong>49.5</strong><span>candidates per business after blocking, out of millions</span></div>
+    </div>
+
+    <article class="prose-block">
+      <h2>The problem</h2>
+      <p>Three sources describe the same businesses. Source 1 is clean and has no duplicates. Sources 2 and 3 are noisy copies: abbreviations, legal suffixes in some and not in others, typos, names in Indian scripts, addresses without a PIN code or given by a landmark. For every Source 1 business, find all of its records in the other two. Many have none: in the test set, about 40% of the noisy records belong to no Source 1 business at all.</p>
+      <p>The score is F0.5 per business, averaged. A wrong merge costs twice as much as a missed one, and predicting nothing for a business that really has no match earns full marks. Two more rules shaped everything: no outside data of any kind (no geocoding, no business registries), and the test set contains France, which the training data never shows, so nothing could be tuned to a country by name.</p>
+
+      <h2>Cleaning the text</h2>
+      <p>Every record is first cleaned into a standard form, so that real matches look alike. Indian-script text is transliterated with IndicXlit, built once into a cache so the main pipeline never loads the model. Names lose ID tags, honorifics and legal forms (kept aside as a feature), and “X dba Y” is split into a main name and an alias. Addresses lose filler words like “near” and “opposite”, their house numbers are pulled out, and the state is detected and replaced with a two-letter code.</p>
+      <p>Each step was checked against the data by asking one question: did it make true matches more similar? That is how bugs like an alias marker splitting a name in the wrong place were found. Cleaning runs on every CPU core, and the pipeline is covered by 203 unit tests.</p>
+
+      <h2>Blocking: a short list for every record</h2>
+      <p>Comparing every pair would be millions times millions. Blocking makes a short list for each noisy record instead. Names become TF-IDF vectors over character 3-grams and addresses over words, using a hashing vectorizer with IDF weights learned per country, so France gets its own. Each record then runs six searches and keeps the union: name and address together, name alone and address alone inside its state, an exact-name search when the address is missing, and two rare-word searches across the whole country for the few true matches whose state disagrees between sources (Hyderabad in Andhra Pradesh in one, Telangana in the other).</p>
+      <p>That gives about nine candidates per record, 49.5 per business on the test set. Even with a perfect matcher, the list caps the score at 0.9954 on India and 0.9982 on the US, so blocking gives away almost nothing.</p>
+
+      <h2>Making validation look like the test</h2>
+      <p>This was the biggest lever. The training data has far fewer unmatched records than the test set, so early gains on validation reached the leaderboard at only 10 to 80% of their size. The fix was to simulate the test set: hide a third of the training businesses so their records become unmatched, and keep only one copy of each, because real unmatched records come alone. That matched the test set’s density, 5.74 noisy records per business against 5.76 to 5.82. It gave the largest single jump on the leaderboard, and from then on validation predicted the leaderboard reliably.</p>
+
+      <h2>Two LightGBM stages</h2>
+      <p>Stage 1 is a LightGBM classifier on 66 features per candidate pair: text similarities, the gap between a record’s best and second-best candidate, house-number relations (a number shifted by a few usually means a neighbouring branch, not a copy) and features from the record’s siblings. It trains on every positive, the hard negatives and a weighted sample of easy ones. Stage 2 takes each record’s top three and re-scores them with group features that compare the picks with each other. Training stage 2 on every row instead of 35% of them added 0.005 on the leaderboard.</p>
+
+      <h2>Deciding per business</h2>
+      <p>One global threshold treats every pick alike, but the score is counted per business. So each business gets its own decision. A small calibration model turns each pick’s score into a probability, using the business’s other picks as context. Then the pipeline computes the exact expected F0.5 of accepting the top one, two, three or more picks (a Poisson-binomial sum over which picks are really true) and takes the best. The widget at the top runs the same sum. It beat the tuned threshold on the leaderboard.</p>
+
+      <h2>The uncertain 8%</h2>
+      <p>The boosted stages are fast enough for tens of millions of candidate rows, but they read features, not text. For the 8% of decisions they were least sure about, multilingual mDeBERTa cross-encoders read the two records side by side and made the call. That took the final score to 0.9871.</p>
+
+      <figure class="climb" aria-label="Leaderboard score for every submission">
+        <figcaption class="mono">leaderboard, submission by submission · <span class="accent">tap a point</span></figcaption>
+        <svg id="climb" viewBox="0 0 680 260" role="img" aria-labelledby="climb-desc"></svg>
+        <p class="caption" id="climb-desc"></p>
+      </figure>
+
+      <h2>What did not work</h2>
+      <p>Stage 3 used the agreement between a business’s candidate records as evidence. On validation it was the best model yet. On the test set it accepted 109,000 extra matches and scored 0.9711, the worst since the first submission. The simulation keeps one copy of every unmatched record, but the test set has branches with several look-alike copies, so “the copies agree” had been learned as proof of a match. The lesson: evidence the validation set cannot reproduce cannot be trusted.</p>
+      <p>The same digging showed that words found only in the test set, like “westgate” or “holding”, mark branches, which are different businesses. Stripping them as noise would have merged them.</p>
+
+      <div class="tags">
+        <span>Python</span><span>LightGBM</span><span>mDeBERTa</span><span>TF-IDF</span><span>Blocking</span><span>Probability calibration</span><span>IndicXlit</span><span>pytest</span>
+      </div>
+    </article>
+
+    <div class="story-links">
+      <a href="https://github.com/Soumya-prog-tech/ml-challenge-2026">Code and the full progress log ↗</a>
+    </div>
+
+    <a class="next" href="../"><span class="mono">Back to</span><strong>AI Systems →</strong></a>
+  </main>
+
+  <script src="../../assets/er.js"></script>
+</body>
+</html>
