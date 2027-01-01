@@ -24,7 +24,7 @@
   <main class="page wide story">
     <div class="eyebrow mono"><a href="../">← Autonomy</a><span>ICUAS'26 · AerialRobotics-IITK</span></div>
     <h1>Five drones,<br>one relay chain.</h1>
-    <p class="lede">Five drones survey a 100 m city block, find markers hidden on poles, and keep an unbroken radio chain to a ground robot that never stops moving, all while taking turns on two chargers.</p>
+    <p class="lede">Five drones survey a 100 m city block, find markers hidden on poles, and keep an unbroken radio chain to a ground robot that never stops moving, all while taking turns on two chargers. Underneath: four C++ processes, a multithreaded planner, and a control loop with 50 ms to do its work.</p>
 
     <section class="sim" aria-label="Live simulation of the swarm">
       <div class="sim-stage">
@@ -81,6 +81,9 @@
       <h2>Taking turns on the chargers</h2>
       <p>Each drone runs a small state machine: at 70% it heads for a free pad, at 88% it leaves, and never more than two charge at once. If the chain is short of drones, the one with the most charge gained gets called back early. If any drone drops below 25%, the whole swarm comes home, one at a time and lowest battery first, so nobody collides over the pad.</p>
 
+      <h2>How the software is built</h2>
+      <p>The system is four processes in a pipeline, talking over publish-subscribe topics. One turns the 3D map service into a stream, one cuts a 2D slice out of it, one plans the relay chain, and the last runs the mission: roles, batteries, routes and commands for all five drones. Each stage only knows the messages it reads and writes, so any of them can be restarted, replaced or tested alone.</p>
+      <p>The mission manager began as one 1,497-line file. It is now a header and six modules (grid search, control, batteries, mission logic, return-home and start-up) behind a thin entry point. It runs on a multithreaded executor with a reentrant callback group, so the 4 Hz planner never holds up the 20 Hz control loop. State both of them touch sits behind a mutex, and simple flags are atomics. At start-up, a one-shot timer retries each map service until it answers, then cancels itself. The whole stack builds inside a Docker dev container, so every teammate compiles exactly the same thing.</p>
       <h2>Staying fast and not crashing</h2>
       <p>Commands go out at 20 Hz. Before each one, nearby drones push the target away from each other inside 0.7 m, and a speed limit caps the step so no command asks for more than the hardware can do. A* reuses its buffers between calls with a generation counter instead of clearing them, and planning threads share the map by pointer instead of copying it.</p>
 
@@ -93,7 +96,7 @@
       </table>
 
       <div class="tags">
-        <span>ROS 2</span><span>C++</span><span>OctoMap</span><span>A*</span><span>Bipartite matching</span><span>OpenCV ArUco</span><span>Gazebo</span>
+        <span>C++</span><span>Multithreading</span><span>Pub/sub</span><span>BFS and A*</span><span>Bipartite matching</span><span>Docker</span><span>ROS 2</span><span>OpenCV</span>
       </div>
     </article>
 

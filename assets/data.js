@@ -15,9 +15,9 @@ window.SITE = {
       projects: [
         {
           title: "Five-drone swarm for ICUAS'26",
-          text: "Five drones survey a 100 m urban block, find ArUco markers on buildings and keep a radio relay chain to a moving ground robot.",
+          text: "About 3,800 lines of multithreaded C++ across four processes that plan, assign and steer five drones in real time: a radio relay chain to a moving robot, a search for hidden markers, and turns on two chargers.",
           highlight: "Global rank 6, the only Indian team in the finals in Greece",
-          tags: ["ROS 2", "Path planning", "Swarms"],
+          tags: ["C++", "Multithreading", "Graph algorithms", "Real-time systems"],
           meta: "2026 · AerialRobotics-IITK",
           repo: "https://github.com/Soumya-prog-tech/icuas26_competition",
           page: "icuas26-swarm/",
