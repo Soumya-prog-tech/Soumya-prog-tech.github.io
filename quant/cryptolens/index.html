@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What happens after a crash? · Soumya Jhunjhunwala</title>
+  <meta name="description" content="CryptoLens: visual analytics over 10.5M minute bars of crypto prices, with a live event study on five years of real BTC hourly data, fat tails and stylised stress scenarios. CS661 group project, IIT Kanpur.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='5' fill='%23ff5a1f'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../../"><span class="dot"></span><span class="bname">Soumya Jhunjhunwala</span></a>
+    <nav class="nav">
+      <a href="../../writing/">Writing</a>
+      <a href="../../about/">About</a>
+      <a class="gh" href="https://github.com/Soumya-prog-tech" rel="me">GitHub</a>
+    </nav>
+  </header>
+
+  <main class="page wide story">
+    <div class="eyebrow mono"><a href="../">← Quant</a><span>CryptoLens · CS661 Group 13</span></div>
+    <h1>What happens<br>after a crash?</h1>
+    <p class="lede">CryptoLens is a visual analytics system over five years of minute-level prices for five cryptocurrencies, built by our group for CS661 at IIT Kanpur. Its most useful view asks a trader’s question: every time Bitcoin moved this far, what did it do next? Below, that test runs live on five years of real hourly BTC prices.</p>
+
+    <section class="sim es" aria-label="Interactive event study on BTC hourly prices">
+      <div class="sim-stage">
+        <div class="es-fig">
+          <div class="es-label mono">BTC return after each event, in % <span class="accent" id="es-title"></span></div>
+          <svg id="es-fan" viewBox="0 0 640 340" role="img" aria-label="Forward returns after each event: median and percentile bands, against the median of all hours"></svg>
+          <div class="es-key mono">
+            <span><i class="k-band"></i>10–90% of events</span>
+            <span><i class="k-band2"></i>25–75%</span>
+            <span><i class="k-med"></i>median event</span>
+            <span><i class="k-base"></i>median of all hours</span>
+          </div>
+          <div class="es-label mono">where the events fall, 2020–2024</div>
+          <svg id="es-time" viewBox="0 0 640 90" role="img" aria-label="BTC price on a log scale with the events marked"></svg>
+        </div>
+        <p id="es-read" class="caption" aria-live="polite"></p>
+        <p class="sim-note mono">Real BTC/USDT hourly closes from Binance, January 2020 to December 2024. Computed in your browser.</p>
+      </div>
+
+      <div class="hud">
+        <div class="es-ctl">
+          <div class="mono">move</div>
+          <div class="seg" data-k="dir"><button type="button" data-v="drop" class="on">Drop</button><button type="button" data-v="spike">Spike</button></div>
+        </div>
+        <div class="es-ctl">
+          <div class="mono">size <span id="es-thr-v" class="accent">10%</span></div>
+          <input id="es-thr" type="range" min="2" max="20" value="10" aria-label="Size of the move, in percent">
+        </div>
+        <div class="es-ctl">
+          <div class="mono">within</div>
+          <div class="seg" data-k="L"><button type="button" data-v="1">1 h</button><button type="button" data-v="4">4 h</button><button type="button" data-v="24" class="on">24 h</button><button type="button" data-v="72">3 d</button></div>
+        </div>
+        <div class="es-ctl">
+          <div class="mono">then watch for</div>
+          <div class="seg" data-k="H"><button type="button" data-v="24">1 d</button><button type="button" data-v="72">3 d</button><button type="button" data-v="168" class="on">7 d</button></div>
+        </div>
+        <dl class="stats">
+          <div><dt class="mono">events</dt><dd id="es-n">–</dd></div>
+          <div><dt class="mono">qualifying hours</dt><dd id="es-raw">–</dd></div>
+          <div><dt class="mono">median after</dt><dd id="es-med">–</dd></div>
+          <div><dt class="mono">all hours</dt><dd id="es-bmed" class="dim">–</dd></div>
+          <div><dt class="mono">went up</dt><dd id="es-win">–</dd></div>
+          <div><dt class="mono">all hours</dt><dd id="es-bwin" class="dim">–</dd></div>
+        </dl>
+        <p class="es-ci mono" id="es-ci"></p>
+      </div>
+    </section>
+
+    <div class="metrics">
+      <div><strong>10.5M</strong><span>minute bars for five coins over five years, in one embedded database</span></div>
+      <div><strong>52.9</strong><span>excess kurtosis of BTC hourly returns; a normal distribution has 0</span></div>
+      <div><strong>337</strong><span>hourly BTC moves beyond 4σ in five years, where a normal distribution expects about 3</span></div>
+      <div><strong>12×</strong><span>how much counting every qualifying hour inflates the sample for a 10% daily drop</span></div>
+    </div>
+
+    <article class="prose-block">
+      <h2>What CryptoLens is</h2>
+      <p>Five coordinated views over Bitcoin, Ether, BNB, Solana and XRP: a time explorer, an order-book view, the what-if event study, a volatility and risk engine, and a correlation matrix. Brush a time range in one and the others follow. A React and D3 front end talks to a FastAPI service backed by DuckDB, and a small Node relay streams Binance’s live order book over a WebSocket. Past order books are not public, so the historical depth view draws a synthetic profile around the price; it is a visual aid, not data.</p>
+
+      <h2>Ten million rows without a database server</h2>
+      <p>An ingestion script pulls Binance’s public monthly files of one-minute candles into DuckDB, an embedded columnar database, so the whole stack runs with no server to set up. Nothing is stored twice: hourly and daily candles are built on demand with a single SQL pass that buckets the minutes, takes the first open, the last close and the highest high and lowest low of each bucket. The length of the selected window picks the resolution (minutes up to three days, hours up to sixty, days beyond), so a chart never asks for more points than it can draw. The API shares one read-only connection across FastAPI’s worker threads, each query on its own cursor behind a lock.</p>
+
+      <h2>The event study, and the fix it needed</h2>
+      <p>The what-if view finds every moment the price fell (or rose) by at least a chosen amount within a chosen window, then follows the price forward from each one and draws the spread of outcomes: median, quartiles and the 10th and 90th percentiles.</p>
+      <p>The course version counted every hour that met the condition, so one crash counted many times, and neighbouring “events” shared most of their future. That makes the sample look far larger and more certain than it is. The version above keeps an event only if its forward window does not overlap the previous one. For a 10% drop within a day, followed for a week, that turns 325 qualifying hours into 28 independent events.</p>
+      <p>It also puts every result next to the baseline, the same forward return measured from every hour, and gives the “went up” share a 95% interval. After those 28 drops, Bitcoin was higher a week later 61% of the time, but the interval runs from about 42% to 76% and contains the 55% of an ordinary week. The honest reading is no reliable edge. With this many settings to try, some will look significant by chance alone, which is exactly why the interval and the baseline belong on the chart.</p>
+
+      <h2>Fat tails</h2>
+      <p>Bitcoin’s hourly returns are nothing like a bell curve: excess kurtosis of 52.9, and 337 moves beyond four standard deviations in five years, where a normal distribution would expect about three. So the volatility engine reports risk under three scenarios rather than one: a normal draw at the window’s own mean and volatility, a “stress” draw from a Student-t with 5 degrees of freedom at 1.6 times the volatility, and a “crash” draw from a Student-t with 3 degrees of freedom at 2.5 times the volatility with a negative drift. For each it gives 95% and 99% value at risk, expected shortfall, and the chance of a single-period fall of 5, 10, 15 or 20%.</p>
+      <p>Those multipliers are stylised choices, not fitted ones. The next step would be to fit the tail to the data, for instance a Student-t by maximum likelihood or a GARCH model for volatility that changes over time, and then backtest the value at risk against how often it was actually breached.</p>
+
+      <h2>Correlation</h2>
+      <p>The correlation view computes pairwise correlations of log returns over the selected window as a heatmap. Clicking a cell drills into a rolling correlation for that pair, which shows how quickly “diversified” crypto holdings start moving together when the market falls.</p>
+
+      <div class="tags">
+        <span>Python</span><span>DuckDB</span><span>SQL</span><span>pandas</span><span>SciPy</span><span>Event study</span><span>Value at risk</span><span>React</span><span>D3</span><span>FastAPI</span><span>WebSocket</span>
+      </div>
+    </article>
+
+    <div class="story-links">
+      <a href="https://github.com/Soumya-prog-tech/CS661">Code ↗</a>
+    </div>
+
+    <a class="next" href="../"><span class="mono">Back to</span><strong>Quant →</strong></a>
+  </main>
+
+  <script src="../../assets/cl.js"></script>
+</body>
+</html>

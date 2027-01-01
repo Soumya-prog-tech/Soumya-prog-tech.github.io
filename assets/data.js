@@ -96,10 +96,11 @@ window.SITE = {
         },
         {
           title: "CryptoLens",
-          text: "Five linked, brushable views over 10.5 million rows of minute-level Binance data: volatility regimes, rolling correlations, and tail risk under normal, stress and crash scenarios.",
-          tags: ["React", "D3", "DuckDB", "FastAPI"],
+          text: "Five linked, brushable views over 10.5 million minute bars of Binance data: an event study of what follows big moves, rolling volatility and correlations, and tail risk under normal, stress and crash scenarios.",
+          tags: ["Event study", "Tail risk", "DuckDB", "Python"],
           meta: "2026 · CS661 group project",
           repo: "https://github.com/Soumya-prog-tech/CS661",
+          page: "cryptolens/",
           status: "public"
         },
         {
