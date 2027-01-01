@@ -32,8 +32,9 @@ window.SITE = {
         },
         {
           title: "HitKarni: a rover that carries a drone",
-          text: "A six-wheel rocker-bogie rover in Gazebo carrying an F450 drone that maps the terrain and lands back on the rover's deck.",
-          tags: ["ROS 2", "Gazebo", "ArduPilot"],
+          text: "A six-wheel rocker-bogie rover that carries an F450 drone, built in simulation first: custom C++ Gazebo plugins, a seeded terrain generator, and one-command tests in Docker that print PASS or FAIL. The drone takes off from the rover's deck and maps the ground to about 2 cm.",
+          highlight: "₹1 lakh funding from IIT Kanpur after clearing the proof-of-concept round",
+          tags: ["C++", "Python", "Docker", "Automated testing"],
           meta: "2026 · ongoing",
           status: "private"
         },
