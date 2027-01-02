@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Finding a drone from one thermal photo · Soumya Jhunjhunwala</title>
+  <meta name="description" content="Thermal UAV geo-localisation for ideaForge at Inter IIT Tech Meet 15.0: DINOv2 search, a fine-tuned cross-modal matcher and a calibrated gate that answers only when it pays, on a Jetson Orin. 6th place. With a toy version you can run in the browser.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='5' fill='%23ff5a1f'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../../"><span class="dot"></span><span class="bname">Soumya Jhunjhunwala</span></a>
+    <nav class="nav">
+      <a href="../../writing/">Writing</a>
+      <a href="../../about/">About</a>
+      <a class="gh" href="https://github.com/Soumya-prog-tech" rel="me">GitHub</a>
+    </nav>
+  </header>
+
+  <main class="page wide story">
+    <div class="eyebrow mono"><a href="../">← Perception</a><span>Inter IIT Tech Meet 15.0 · ideaForge</span></div>
+    <h1>Finding a drone<br> from one thermal photo</h1>
+    <p class="lede">When GPS fails, a drone can still look down. Given one small thermal frame, a rough position within 5 km, and its height and attitude, our system finds the spot on a satellite map up to 100 km across, or says there is no match, within 30 seconds on a Jetson Orin. We built it as the IIT Kanpur team for ideaForge’s problem at Inter IIT Tech Meet 15.0 and placed 6th. The hard part turned out to be the last step: knowing when not to answer.</p>
+
+    <section class="sim geo" aria-label="A toy version of thermal geo-localisation you can run">
+      <div class="sim-stage">
+        <canvas id="geo-map" aria-label="A generated satellite map. Click anywhere to fly the drone there."></canvas>
+        <div class="es-key mono geo-key">
+          <span><i class="k-prior"></i>where the search may look</span>
+          <span><i class="k-heat"></i>match strength</span>
+          <span><i class="k-cand"></i>best five places</span>
+          <span><i class="k-truth"></i>where the drone really was</span>
+          <span><i class="k-ans"></i>the answer</span>
+        </div>
+        <p id="geo-read" class="caption" aria-live="polite"></p>
+        <p class="sim-note mono">A toy version, computed in your browser: a generated 2 × 2 km map, a simple edge-direction matcher in place of DINOv2 and XoFTR, and a gate fitted on 2,000 simulated flights over this map. Click anywhere on it to fly there. The organisers’ imagery can’t be shared.</p>
+      </div>
+
+      <div class="hud">
+        <div class="hud-top"><span class="mono">decision</span><strong id="geo-dec">–</strong></div>
+        <div class="geo-frame">
+          <div class="mono">what the drone sees, in thermal</div>
+          <canvas id="geo-frame" width="256" height="208" aria-label="The thermal frame the drone took"></canvas>
+        </div>
+        <div class="es-ctl">
+          <div class="mono">fly over</div>
+          <div class="controls" id="geo-presets">
+            <button type="button" data-p="village">Village</button><button type="button" data-p="fields">Fields</button><button type="button" data-p="desert">Open sand</button><button type="button" data-p="lake">Lake</button>
+          </div>
+        </div>
+        <div class="es-ctl">
+          <div class="mono">time</div>
+          <div class="seg" data-k="tod"><button type="button" data-v="0" class="on">Day</button><button type="button" data-v="1">Night</button></div>
+        </div>
+        <div class="es-ctl">
+          <div class="mono">match by</div>
+          <div class="seg" data-k="mode"><button type="button" data-v="s" class="on">Edge direction</button><button type="button" data-v="r">Brightness</button></div>
+        </div>
+        <dl class="stats">
+          <div><dt class="mono">best place</dt><dd id="geo-s1">–</dd></div>
+          <div><dt class="mono">runner-up</dt><dd id="geo-s2" class="dim">–</dd></div>
+          <div><dt class="mono">chance right</dt><dd id="geo-p">–</dd></div>
+          <div><dt class="mono">expected points</dt><dd id="geo-e">–</dd></div>
+          <div><dt class="mono">error</dt><dd id="geo-err">–</dd></div>
+          <div><dt class="mono">points</dt><dd id="geo-pts">–</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <div class="metrics">
+      <div><strong>96%</strong><span>of the maximum score on 500 practice frames flown at 100–350 m</span></div>
+      <div><strong>90%</strong><span>on 500 more, flown from 100 m up to 2 km, with views up to 3 km across</span></div>
+      <div><strong>0</strong><span>wrong answers in either set, where each would have cost twice what a right one earns</span></div>
+      <div><strong>6th</strong><span>place on the hidden test set at Inter IIT Tech Meet 15.0</span></div>
+    </div>
+
+    <article class="prose-block">
+      <h2>The rules that shaped everything</h2>
+      <p>Each test frame is 320 × 256 pixels of raw 16-bit thermal counts, with a position prior good to 5 km, the drone’s height and attitude, and the camera’s parameters. The satellite map arrives a day or two early, so anything heavy can be done to it in advance; the frames are then answered one at a time on a Jetson Orin NX with 16 GB, in under 30 seconds each.</p>
+      <p>Scoring counts in bands of an error scale that grows with height (about 9 m for a low frame): +10 within one band, +6 within two, +3 within four, nothing up to eight, and −20 beyond. “No match” scores zero. So a wrong answer wipes out two right ones, and the system has to judge its own confidence as carefully as it finds the place.</p>
+
+      <h2>Make the photo look like the map</h2>
+      <p>First the frame is turned into something comparable with a satellite image: lens distortion removed, the 16-bit counts stretched to 8 bits, and the tilted view warped, using the height and attitude, into a straight-down, north-up picture at the map’s scale. At the end, the position is solved with PnP against a terrain model, so hills do not shift the answer. Adding the terrain heights alone was worth about 2.3 points in 100 on our development frames.</p>
+
+      <h2>A coarse search, and why it failed on thermal</h2>
+      <p>Offline, a DINOv2 vision transformer turns the whole map into a grid of feature vectors, compressed from 384 to 128 numbers a cell with PCA and stored in half precision on disk, memory-mapped so only the prior’s neighbourhood is ever read. Online, the frame’s features are slid across every position inside the prior with FFT correlation, at a few heading offsets, to give a heat map of likely places.</p>
+      <p>Out of the box this barely worked on thermal: on the first thermal dataset, the true place came first only about one time in ten. We found out why. Every cell of a thermal frame shares one direction in feature space, a kind of tint (the cells’ average cosine to their own mean was 0.73, against 0.49 for map windows), and that tint happens to look like lakes, blank ground and the map’s empty border, where 83–87% of the wrong answers landed. Three fixes stacked: subtract the frame’s own mean direction, apply a learned linear transform to the 384-dimensional tokens, trained contrastively (InfoNCE) so thermal tokens land near the map tokens of the same place, and align the frame’s feature statistics to the map’s with CORAL.</p>
+      <p>The top 50 peaks are then re-ranked with a structure descriptor (CFOG, later MIND) that compares the directions of edges rather than brightness, the same idea as the toy above. Thermal brightness flips with material and time of day; edges mostly stay put. The re-rank moved the true place into first position for 82.2% of frames instead of 73.2%, and into the top ten for 91.0% instead of 85.9%, for 0.3 seconds a frame.</p>
+
+      <h2>Checking the candidates</h2>
+      <p>Each of the best 10 to 15 places is checked with a detector-free, cross-modal transformer matcher, XoFTR, which we fine-tuned on 36,136 synthetic thermal-and-satellite pairs, made by rendering map crops and drone photos as thermal images. Its matches go to MAGSAC++, which fits the geometry and throws out outliers; a place needs at least 15 agreeing matches to count, and the search stops early at 40. Because thermal polarity can invert, the frame is matched the way the coarse search found it first, and inverted only if that fails. For scale, off-the-shelf matchers had verified 16% (SuperPoint with LightGlue), 45% (LoFTR) and 66% (MINIMA-LoFTR) of the frames on the first thermal set.</p>
+
+      <h2>Answer only when it pays</h2>
+      <p>A gradient-boosted classifier, calibrated with isotonic regression, predicts the probability of each scoring band from the signals gathered on the way: how much the best peak stands out and how far ahead it is of the runner-up, how much texture the frame has, whether crops of the frame agree on the place, and how many matches survived the check. The expected score is the sum of points times probabilities, and the system answers only if it is positive. The gate we shipped was fitted on a public thermal dataset from another region, so the competition’s frames were new to it.</p>
+      <p>On 377 development frames, 332 of its 333 answers earned points. Of the 44 frames it declined, 30 would have been wrong, 600 points kept, and 14 would have scored: the price of caution. The toy’s gate is a small logistic version of the same rule: with +10 for right and −20 for wrong, it answers when it is more than two-thirds sure.</p>
+
+      <h2>Fitting it on a Jetson</h2>
+      <p>DINOv2 and XoFTR run as TensorRT engines in half precision, each checked against PyTorch at start-up (cosine similarity of at least 0.98, or it falls back). All engines are built before anything else loads, with one retry, and share a single activation buffer, which cut their memory from 3.2 GB to 1.1 GB and let the whole system run on the 8 GB Orin Nano we tested on. An internal 29-second deadline guards the 30-second limit.</p>
+      <p>The organisers rerun the pipeline and expect the same result, so it is deterministic: the same frames, in any order or in fresh processes, give bit-identical answers, and a second run of the map preprocessing writes byte-identical files, with thread counts pinned and timestamps kept out of stored files. It ships as an arm64 Docker image, frozen by its digest. One benchmark command runs the real serving path on a set of frames, scores it with the official rule and commits a 52-column result row, so every change was judged the same way.</p>
+
+      <h2>What the numbers mean, and what did not work</h2>
+      <p>The 96% and 90% are on the organisers’ practice frames, and our settings were chosen on those frames, so they flatter the system; the hidden test set is the honest measure, and there we placed 6th. Some ideas did not survive. A focal-length correction that gained 45 points on one practice set lost 63 on the other, so it was dropped as specific to one set. Running the structure re-rank at three scales cost 2.4 seconds a frame for almost nothing. And a neat explanation, that vegetation’s near-infrared brightness was why the re-rank rescued frames, turned out wrong: the rescued frames were less green than average. It rescues them by structure.</p>
+
+      <div class="tags">
+        <span>Python</span><span>PyTorch</span><span>DINOv2</span><span>XoFTR</span><span>Contrastive learning</span><span>Gradient boosting</span><span>Calibration</span><span>TensorRT</span><span>Jetson</span><span>Docker</span><span>FFT</span><span>PnP</span>
+      </div>
+    </article>
+
+    <div class="story-links">
+      <a href="https://github.com/Soumya-prog-tech/Ideaforge-UAV-geo-localization">Code and the design notes ↗</a>
+    </div>
+
+    <a class="next" href="../"><span class="mono">Back to</span><strong>Perception →</strong></a>
+  </main>
+
+  <script src="../../assets/geo.js"></script>
+</body>
+</html>

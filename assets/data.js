@@ -56,11 +56,12 @@ window.SITE = {
       projects: [
         {
           title: "Thermal UAV geo-localisation",
-          text: "Given one thermal frame from a drone, find where it is on a 100 × 100 km satellite map, or say there's no match. Runs on a Jetson Orin.",
-          highlight: "Inter IIT Tech Meet 15.0, ideaForge problem statement",
-          tags: ["DINOv2", "TensorRT", "PnP", "Jetson"],
+          text: "Given one thermal frame from a drone, find where it is on a satellite map up to 100 km across, or say there's no match: a DINOv2 search, a fine-tuned cross-modal matcher and a calibrated gate that answers only when it pays, in TensorRT on a Jetson Orin.",
+          highlight: "6th place, Inter IIT Tech Meet 15.0 (ideaForge problem statement)",
+          tags: ["PyTorch", "DINOv2", "Calibrated ML", "TensorRT"],
           meta: "2026 · Inter IIT team",
           repo: "https://github.com/Soumya-prog-tech/Ideaforge-UAV-geo-localization",
+          page: "thermal-geolocalization/",
           status: "public"
         },
         {

@@ -518,6 +518,26 @@ body.home { overflow: hidden; height: 100vh; height: 100dvh; }
 .climb .sel .dot { r: 6.5; }
 .climb .pt:focus-visible .dot { stroke: var(--accent); stroke-width: 2; }
 
+/* thermal geo-localisation */
+#geo-map { cursor: crosshair; }
+.geo-key { margin: 12px 0 4px; }
+.geo-key .k-prior { width: 12px; height: 12px; border: 1.5px dashed var(--muted); border-radius: 50%; }
+.geo-key .k-heat { width: 16px; height: 8px; background: linear-gradient(90deg, transparent, var(--accent)); }
+.geo-key .k-cand { width: 11px; height: 11px; border: 1.5px solid var(--ink); border-radius: 50%; }
+.geo-key .k-truth { width: 14px; height: 11px; border: 1.5px dashed var(--ink); position: relative; }
+.geo-key .k-truth::after { content: ""; position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; background: var(--ink); }
+.geo-key .k-ans { width: 12px; height: 12px; background:
+  linear-gradient(var(--accent), var(--accent)) center / 100% 2px no-repeat,
+  linear-gradient(var(--accent), var(--accent)) center / 2px 100% no-repeat; }
+.geo .hud-top { margin-bottom: 16px; }
+.geo .hud-top strong { text-transform: none; }
+.geo-frame { margin-bottom: 18px; }
+.geo-frame > .mono { margin-bottom: 8px; }
+.geo-frame canvas { width: 100%; max-width: 340px; aspect-ratio: 64 / 52; display: block; border: 1px solid var(--line); border-radius: 6px; background: #000; }
+.geo .controls { margin-bottom: 0; }
+.controls button.on { border-color: var(--accent); color: var(--accent); }
+.geo .stats { border-top: 1px solid var(--line); padding-top: 14px; }
+
 @media (max-width: 900px) {
   .sim { grid-template-columns: minmax(0, 1fr); }
   .hud { position: static; }
