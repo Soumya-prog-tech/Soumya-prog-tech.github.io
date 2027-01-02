@@ -40,11 +40,12 @@ window.SITE = {
         },
         {
           title: "Linkage synthesis",
-          text: "An interactive tool that designs four-bar linkages to pass through points you drag on a canvas.",
-          tags: ["NumPy", "SciPy", "FastAPI"],
+          text: "Give the poses a part must pass through and it finds every four-bar linkage that gets it there: a closed-form sweep for four poses, exact roots for five, defect checks on every pair, behind a FastAPI solver and a live React canvas.",
+          tags: ["NumPy", "SciPy", "FastAPI", "React"],
           meta: "2026",
           repo: "https://github.com/Soumya-prog-tech/linkage_synthesis",
           demo: "https://linkage-synthesis.onrender.com/",
+          page: "linkage-synthesis/",
           status: "public"
         }
       ]

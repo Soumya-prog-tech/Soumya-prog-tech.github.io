@@ -538,6 +538,44 @@ body.home { overflow: hidden; height: 100vh; height: 100dvh; }
 .controls button.on { border-color: var(--accent); color: var(--accent); }
 .geo .stats { border-top: 1px solid var(--line); padding-top: 14px; }
 
+/* linkage synthesis */
+#lk-svg { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; touch-action: none; user-select: none; -webkit-user-select: none; }
+#lk-svg.dragging { cursor: grabbing; }
+.lk-grid circle { fill: var(--line); }
+.lk-curve circle.no { fill: var(--line); }
+.lk-curve circle { transform-box: fill-box; transform-origin: center; transform: scale(var(--k, 1)); }
+.lk-curve circle.ok { fill: color-mix(in srgb, var(--accent) 55%, transparent); cursor: pointer; }
+.lk-curve circle.partner { fill: none; stroke: var(--accent); stroke-width: 1.4; r: 4.5; }
+.lk-curve circle.chosen { fill: var(--accent); stroke: none; r: 5; }
+.lk-trace { fill: none; stroke: var(--accent); stroke-width: calc(1.5px * var(--k, 1)); stroke-dasharray: 4 4; opacity: .75; }
+.lk-orbit { fill: none; stroke: var(--line); stroke-width: 1; }
+.lk-body { fill: color-mix(in srgb, var(--ink) 7%, transparent); stroke: none; }
+.lk-bar { stroke: var(--ink); stroke-width: calc(4px * var(--k, 1)); stroke-linecap: round; }
+.lk-bar.lk-crank { stroke: var(--accent); }
+.lk-ground path { fill: var(--bg); stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
+.lk-ground line { stroke: var(--ink); stroke-width: 1.6; }
+.lk-joint { fill: var(--bg); stroke: var(--ink); stroke-width: calc(1.8px * var(--k, 1)); }
+.lk-tool line { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+.lk-tool circle { fill: var(--ink); }
+.lk-pose { cursor: grab; outline: none; }
+.lk-pose-hit { fill: transparent; }
+.lk-pose-bar { stroke: var(--muted); stroke-width: 2; stroke-dasharray: 3 3; }
+.lk-pose-dot { fill: var(--bg); stroke: var(--muted); stroke-width: 1.8; transition: stroke .15s, fill .15s; }
+.lk-pose-n { font: 500 9px var(--mono); fill: var(--muted); text-anchor: middle; pointer-events: none; }
+.lk-knob { fill: var(--bg); stroke: var(--muted); stroke-width: 1.6; cursor: alias; }
+.lk-pose:hover .lk-pose-dot, .lk-pose:focus-visible .lk-pose-dot, .lk-pose.hit .lk-pose-dot { stroke: var(--accent); }
+.lk-pose.hit .lk-pose-dot { fill: var(--accent); }
+.lk-pose.hit .lk-pose-n { fill: #fff; }
+.lk-pose:focus-visible .lk-knob { stroke: var(--accent); }
+.lk-key .k-pose { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--muted); box-sizing: border-box; }
+.lk-key .k-no, .lk-key .k-ok { width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
+.lk-key .k-ok { background: color-mix(in srgb, var(--accent) 55%, transparent); }
+.lk-key .k-trace { height: 0; border-top: 1.5px dashed var(--accent); }
+.lk .controls { margin: 16px 0; }
+.lk-len { border-top: 1px solid var(--line); padding-top: 14px; }
+.lk-len:empty { display: none; }
+.lk-eq { text-align: center; font-size: 14px; color: var(--ink); margin: 18px 0 22px; }
+
 /* aetherdrive */
 .ad-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .ad-col { border: 1px solid var(--line); border-radius: 6px; padding: 14px; min-width: 0; }

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A machine from four poses · Soumya Jhunjhunwala</title>
+  <meta name="description" content="Linkage synthesis: give four positions a part must pass through, and the solver finds every four-bar linkage that carries it there, rejects the ones that would jam, and animates the rest. The four-position solver runs live in your browser.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='5' fill='%23ff5a1f'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../../"><span class="dot"></span><span class="bname">Soumya Jhunjhunwala</span></a>
+    <nav class="nav">
+      <a href="../../writing/">Writing</a>
+      <a href="../../about/">About</a>
+      <a class="gh" href="https://github.com/Soumya-prog-tech" rel="me">GitHub</a>
+    </nav>
+  </header>
+
+  <main class="page wide story">
+    <div class="eyebrow mono"><a href="../">← Autonomy</a><span>Linkage synthesis</span></div>
+    <h1>A machine<br> from four poses</h1>
+    <p class="lede">Say where a part has to be, and at what angle, at four moments. This tool finds every four-bar linkage that carries it through those poses, throws out the ones that would jam or skip, and animates the rest. It is a numerical solver behind an API with an interactive front end. Below, the four-position solver runs in your browser.</p>
+
+    <section class="sim lk" aria-label="Four-position linkage synthesis, running in the browser">
+      <div class="sim-stage">
+        <div class="es-key mono lk-key">
+          <span><i class="k-pose"></i>target pose</span>
+          <span><i class="k-no"></i>possible pivot</span>
+          <span><i class="k-ok"></i>usable pivot</span>
+          <span><i class="k-trace"></i>path of the coupler</span>
+        </div>
+        <svg id="lk-svg" viewBox="0 0 900 650" role="img" aria-label="Four target poses, the curve of possible fixed pivots, and the chosen four-bar linkage in motion"></svg>
+        <p id="lk-read" class="caption" aria-live="polite"></p>
+        <p class="sim-note mono">The repo’s four-position solver, ported line for line to JavaScript and checked against the Python: same pivots, same defect checks. Drag a numbered pose to move it, drag its small knob to turn it (or focus it and use the arrow keys, Q and E), and click an orange dot to build from that pivot.</p>
+      </div>
+
+      <div class="hud">
+        <div class="hud-top"><span class="mono">linkage</span><strong id="lk-status">–</strong></div>
+        <div class="controls">
+          <button type="button" id="lk-play">Pause</button><button type="button" id="lk-best">Best linkage</button><button type="button" id="lk-reset">Reset poses</button>
+        </div>
+        <dl class="stats">
+          <div><dt class="mono">possible pivots</dt><dd id="lk-cand">–</dd></div>
+          <div><dt class="mono">usable</dt><dd id="lk-valid">–</dd></div>
+          <div><dt class="mono">solve time</dt><dd id="lk-ms">–</dd></div>
+          <div><dt class="mono">s + l ≤ p + q</dt><dd id="lk-gr">–</dd></div>
+        </dl>
+        <dl class="stats lk-len" id="lk-len"></dl>
+      </div>
+    </section>
+
+    <div class="metrics">
+      <div><strong>360</strong><span>crank angles swept for four poses, each solved in closed form</span></div>
+      <div><strong>3</strong><span>checks every linkage must pass: full crank turn, poses in order, no branch flip</span></div>
+      <div><strong>1,296</strong><span>starting guesses for the exact five-pose roots, then deduplicated and verified</span></div>
+      <div><strong>2</strong><span>services: a FastAPI solver in NumPy and SciPy, and a React canvas</span></div>
+    </div>
+
+    <article class="prose-block">
+      <h2>The problem</h2>
+      <p>A four-bar linkage is the simplest machine that can move a part along a complicated path: two fixed pivots, a crank that turns, a rocker that swings, and a coupler joining them. Bolt a part to the coupler and it follows a curve while it tilts. The design question runs backwards: given the poses the part must reach, where do the pivots go, and how long are the links?</p>
+      <p>Each side of the linkage is a dyad, two vectors in the complex plane: W from a fixed pivot to its joint on the coupler, and Z from that joint to the part. Moving from pose 1 to pose j, W turns by an unknown angle β<sub>j</sub> and Z turns with the coupler by the known α<sub>j</sub>, and together they must cover the displacement δ<sub>j</sub>:</p>
+      <p class="lk-eq mono">W(e<sup>iβ<sub>j</sub></sup> − 1) + Z(e<sup>iα<sub>j</sub></sup> − 1) = δ<sub>j</sub></p>
+
+      <h2>Four poses: a curve of answers</h2>
+      <p>Four poses give three such equations, with W, Z and three crank angles unknown, which is one unknown too many. So the solver treats β<sub>2</sub> as the free choice. For each value it reduces the system with Cramer’s rule, which gives β<sub>3</sub> in closed form from an arccos, with two roots, then β<sub>4</sub>, then W and Z from a 2 × 2 solve. Sweeping β<sub>2</sub> through 360° in 1° steps traces every fixed pivot that can work, the grey and orange dots above. Any two of them, one dyad on each side, make a linkage that passes through all four poses.</p>
+
+      <h2>Throwing out machines that wouldn’t work</h2>
+      <p>Passing through the poses on paper is not enough. Each pair goes through three checks. It must be a Grashof crank-rocker, the shortest link plus the longest no more than the other two with the crank the shortest, so that a motor can turn the crank all the way round. It must reach the poses in order as the crank turns one way, with no order defect. And it must stay in one assembly, the same side of the coupler–rocker line at every pose, or it would have to be taken apart to get from one pose to the next, a branch defect. A pivot is only kept, and drawn orange, if at least one partner passes all three. That means checking every candidate against every other: about 400,000 checks for the default poses here.</p>
+
+      <h2>Five poses: exact roots</h2>
+      <p>With five poses the curve collapses to a handful of points, so a sweep would only approximate them. Instead the solver takes β<sub>2</sub> and β<sub>3</sub> as unknowns, solves W and Z from the first two equations, and requires the last two crank rotations to be true rotations, of magnitude one. That leaves two real equations in two angles. SciPy’s <span class="mono">fsolve</span> starts from a 36 × 36 grid of guesses, keeps roots with residuals under 10<sup>−6</sup>, merges duplicates within 0.05 rad, rejects vectors far larger than the workspace, and re-checks all four displacement equations. Every pair of the surviving dyads is then assembled, checked, and listed with the reason it fails, valid ones first.</p>
+
+      <h2>The app</h2>
+      <p>A FastAPI service does the maths in NumPy and SciPy and returns pivots, vectors and defect results as JSON. The React front end draws everything in SVG: drag the poses and, in five-pose mode, a debounced request re-solves while you drag. Picking a pivot colours every possible partner by which check it fails. A KaTeX panel shows the actual matrices, vectors and the Grashof inequality for the chosen linkage, and a log prints each step. It runs on a free Render instance, and one script per platform sets up a virtual environment and starts it locally.</p>
+      <p>Two limits are worth knowing. The four-pose curve is sampled at 1°, so a very narrow branch of it can fall between samples. And the defects are checked at the poses, not continuously between them.</p>
+
+      <div class="tags">
+        <span>Python</span><span>NumPy</span><span>SciPy</span><span>FastAPI</span><span>React</span><span>Vite</span><span>SVG</span><span>KaTeX</span><span>Complex numbers</span><span>Root finding</span><span>Kinematics</span>
+      </div>
+    </article>
+
+    <div class="story-links">
+      <a href="https://linkage-synthesis.onrender.com/">Full app ↗</a>
+      <a href="https://github.com/Soumya-prog-tech/linkage_synthesis">Code ↗</a>
+    </div>
+
+    <a class="next" href="../"><span class="mono">Back to</span><strong>Autonomy →</strong></a>
+  </main>
+
+  <script src="../../assets/lk.js"></script>
+</body>
+</html>
