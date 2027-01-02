@@ -135,6 +135,7 @@ window.SITE = {
           tags: ["FastAPI", "gRPC", "Qdrant", "RAG"],
           meta: "2025",
           repo: "https://github.com/Soumya-prog-tech/aether_drive",
+          page: "aetherdrive/",
           status: "public"
         },
         {

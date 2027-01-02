@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A drive that stores only ciphertext · Soumya Jhunjhunwala</title>
+  <meta name="description" content="AetherDrive: end-to-end encrypted file storage with document chat. A key chain derived in the browser, a gRPC AI service that redacts, embeds and encrypts every chunk before it reaches Qdrant, and answers grounded in your files. With the key chain running live in your browser.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='5' fill='%23ff5a1f'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../../"><span class="dot"></span><span class="bname">Soumya Jhunjhunwala</span></a>
+    <nav class="nav">
+      <a href="../../writing/">Writing</a>
+      <a href="../../about/">About</a>
+      <a class="gh" href="https://github.com/Soumya-prog-tech" rel="me">GitHub</a>
+    </nav>
+  </header>
+
+  <main class="page wide story">
+    <div class="eyebrow mono"><a href="../">← AI Systems</a><span>AetherDrive</span></div>
+    <h1>A drive that stores<br> only ciphertext</h1>
+    <p class="lede">AetherDrive is a file drive with a chat box: ask a question and it answers from your own documents, citing them. The catch I set myself was that what it keeps, the files, their details and even the text chunks the AI searches, should be unreadable without your password. Below, its key chain runs for real in your browser.</p>
+
+    <section class="sim ad" aria-label="AetherDrive's key chain, running in the browser">
+      <div class="sim-stage">
+        <div class="ad-cols">
+          <div class="ad-col">
+            <div class="ad-head mono"><b>1</b> only in your browser</div>
+            <label class="mono" for="ad-doc">your document</label>
+            <textarea id="ad-doc" rows="13" spellcheck="false"># Site visit notes, 12 March
+Met Priya Raman (priya.raman@example.com, +91 98765 43210) at the Kanpur plant to review the pump line.
+
+| Item | Units | Cost (₹ lakh) |
+|---|---|---|
+| Pump A | 4 | 12.0 |
+| Pump B | 2 | 7.5 |
+
+Priya said Pump B overheats above 40 °C and asked for a thermal check before the June order. Arjun Mehta will send the revised quote by Friday; call him on +91 91234 56789 with questions.
+
+## Decisions
+1. Order four Pump A units now.
+2. Hold Pump B until the thermal check is done.
+3. Review again on 2 April.
+
+## Follow-up
+Priya wants the temperature logs from the last three test runs. Arjun will check whether the June order can move to July if Pump B fails the check, and ask the vendor about a cooling jacket for the B line. Budget for the check: ₹1.2 lakh, from maintenance.</textarea>
+            <div class="kv"><span class="mono">master key</span><code id="ad-master">–</code></div>
+            <div class="kv"><span class="mono">this file’s key</span><code id="ad-filekey">–</code></div>
+          </div>
+          <div class="ad-col">
+            <div class="ad-head mono"><b>2</b> on the AI service, only while it works</div>
+            <ol class="ad-chunks" id="ad-chunks"></ol>
+          </div>
+          <div class="ad-col">
+            <div class="ad-head mono"><b>3</b> what the databases keep</div>
+            <div class="ad-store"><div class="mono ad-sub">Postgres · your account</div><div id="ad-user"></div></div>
+            <div class="ad-store"><div class="mono ad-sub">Azure Blob · the file</div><div id="ad-blob"></div></div>
+            <div class="ad-store"><div class="mono ad-sub">Qdrant · one point per chunk</div><ol class="ad-points" id="ad-points"></ol></div>
+          </div>
+        </div>
+        <p id="ad-read" class="caption" aria-live="polite"></p>
+        <p class="sim-note mono">Real PBKDF2 and AES-GCM from your browser’s WebCrypto, with the same settings as the repo. Name, email and phone redaction is a simple pattern stand-in for Presidio’s model, and the splitter imitates the repo’s. Nothing leaves this page.</p>
+      </div>
+
+      <div class="hud">
+        <div class="hud-top"><span class="mono">state</span><strong id="ad-status">–</strong></div>
+        <div class="es-ctl">
+          <label class="mono" for="ad-pw">password</label>
+          <input id="ad-pw" class="ad-input" type="text" value="correct horse battery" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="es-ctl">
+          <div class="mono">try to read chunk 1</div>
+          <div class="controls">
+            <button type="button" id="ad-right">Right password</button><button type="button" id="ad-wrong">Wrong password</button><button type="button" id="ad-flip">Flip a stored bit</button>
+          </div>
+        </div>
+        <dl class="stats">
+          <div><dt class="mono">key derivation</dt><dd id="ad-t">–</dd></div>
+          <div><dt class="mono">chunks</dt><dd id="ad-n">–</dd></div>
+          <div><dt class="mono">redacted</dt><dd id="ad-pii">–</dd></div>
+          <div><dt class="mono">bytes stored</dt><dd id="ad-b">–</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <div class="metrics">
+      <div><strong>2</strong><span>keys between your password and any file: a random master key, then one key per file</span></div>
+      <div><strong>3</strong><span>services: a React client, a FastAPI API, and a gRPC AI service</span></div>
+      <div><strong>384</strong><span>numbers per chunk embedding, searched in Qdrant with the chunk text itself encrypted</span></div>
+      <div><strong>15</strong><span>chunks retrieved per question, decrypted only for that question</span></div>
+    </div>
+
+    <article class="prose-block">
+      <h2>Two keys, and why</h2>
+      <p>At sign-up the browser makes a random 32-byte master key and encrypts it with a key derived from your password (PBKDF2 with SHA-256, 100,000 iterations, AES-GCM). The server only ever receives the wrapped master key, its salt and its IV. At login the browser unwraps it and keeps it in memory, never in storage, and wipes it on logout.</p>
+      <p>Each file then gets its own key, derived from the master key and a per-file salt. That second layer is what makes the AI features possible: to index or chat with one file, the browser hands over that file’s key and nothing else. It also means a password change would only have to rewrap the master key, not every file.</p>
+
+      <h2>Three services</h2>
+      <p>The React and TypeScript client does all the key work with WebCrypto, encrypts each file and its metadata, and uploads ciphertext. A FastAPI service handles accounts (JWT, bcrypt, rate limits of 5 sign-ups and 10 logins a minute per address), keeps file records in Postgres, stores the encrypted bytes in Azure Blob Storage and hands out download links that expire after an hour. It talks to a separate AI service over gRPC, defined in one proto file; indexing is a server-streaming call, so the client sees each stage as it happens: reading, securing, indexing, saving. Docker Compose brings up the API, the AI service, Qdrant and Postgres together.</p>
+
+      <h2>Search that never stores the text</h2>
+      <p>To index a file, the AI service converts it to Markdown with Docling, which keeps tables intact across PDFs, slides and spreadsheets. Microsoft Presidio then replaces names, email addresses and phone numbers. A Markdown-aware splitter cuts the text into 600-character chunks overlapping by 100, and all-MiniLM-L6-v2 embeds each into 384 numbers. Before anything reaches Qdrant, every chunk is encrypted with AES-GCM under that file’s key, with a fresh nonce. Point IDs are derived from the file and the chunk number, so re-indexing a file overwrites it instead of duplicating it.</p>
+      <p>A question is embedded the same way and searched only among your files and the ones you picked. The 15 nearest chunks are decrypted with the keys sent for that one request, and the model, Gemini 2.5 Flash, is told to answer only from them, name its source for every fact, and say “I don’t know” otherwise. The answer goes back to the browser over server-sent events, sources first.</p>
+
+      <h2>What it does not protect</h2>
+      <p>This is not zero-knowledge, and the design says so. To index or answer, the servers see a file’s plaintext in memory, because the browser sends them its key; they have to be trusted while they work. The embeddings are stored unencrypted so they can be searched, and embeddings leak meaning: inversion attacks can recover rough versions of the text. File names leak too: they are encrypted in Postgres, but the upload request carries the original name, and an indexed file’s name is stored in Qdrant in the clear. The streamed answer is also cosmetic: the full answer is generated first, then sent word by word. And 100,000 PBKDF2 iterations is below today’s guidance of 600,000 for SHA-256. The next steps would be Argon2id for the password, session-scoped keys that expire after one request, and embedding on the client so the server never sees the text at all.</p>
+
+      <div class="tags">
+        <span>Python</span><span>TypeScript</span><span>FastAPI</span><span>gRPC</span><span>RAG</span><span>Qdrant</span><span>Sentence-Transformers</span><span>Presidio</span><span>Docling</span><span>WebCrypto</span><span>AES-GCM</span><span>Docker</span>
+      </div>
+    </article>
+
+    <div class="story-links">
+      <a href="https://github.com/Soumya-prog-tech/aether_drive">Code ↗</a>
+    </div>
+
+    <a class="next" href="../"><span class="mono">Back to</span><strong>AI Systems →</strong></a>
+  </main>
+
+  <script src="../../assets/ad.js"></script>
+</body>
+</html>
